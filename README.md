@@ -1,48 +1,48 @@
 
 # Table of Contents
 
-1.  [Overview](#orgb9f3eeb)
-2.  [Status](#org60c9197)
-3.  [Quick Start](#orgbd5bbf6)
-    1.  [Installation](#orga61d9eb)
-    2.  [Basic Usage](#org96900e3)
-4.  [Test Types](#orgfd94804)
-    1.  [Simple Tests](#org805f373)
-    2.  [Matrix Tests](#org508a759)
-        1.  [Matrix Options](#org246b6ab)
-    3.  [Coordinated Tests](#org082a8ce)
-        1.  [Coordinated Options](#orgbd51dbe)
-5.  [Test Body Bindings](#org15581ce)
-    1.  [All Test Types](#org3ec04eb)
-    2.  [Matrix Tests](#org4a062b1)
-    3.  [Coordinated Tests](#org6f21310)
-6.  [Harness (Setup/Teardown)](#org1e34669)
-7.  [CLI Reference](#org00df31a)
-8.  [Filtering](#org861d54d)
-9.  [Verbosity Levels](#org145fd15)
-10. [Memory Tracking](#orge94b1a6)
-11. [Architecture](#orgbb6f976)
-    1.  [Subprocess Isolation](#org397d60e)
-    2.  [Wire Protocol](#org5318388)
-    3.  [Directory Structure](#orge20677f)
-12. [BEJ Symlink Configuration](#org6ef6480)
-13. [Examples](#org870f76c)
-14. [Design Principles](#org3e99fd8)
-    1.  [No Global State](#orgc73e84a)
-    2.  [Macro Hygiene](#org0446e9c)
-    3.  [Matrix Value Immutability](#orga709a0f)
-15. [Self-Testing](#org2bdd6d9)
-16. [Roadmap & Contributing](#org9caf2e8)
-    1.  [Areas Seeking Help](#orgc6382c1)
-        1.  [Core Framework](#org351e4bb)
-        2.  [Tooling](#org0a8b2e4)
-    2.  [How to Contribute](#orgf4d56cd)
-17. [Acknowledgments](#org19779b2)
-18. [License](#org2633353)
+1.  [Overview](#org0123d57)
+2.  [Status](#orgb223a29)
+3.  [Quick Start](#org80863de)
+    1.  [Installation](#org79b6634)
+    2.  [Basic Usage](#org258e898)
+4.  [Test Types](#org9be9807)
+    1.  [Simple Tests](#orga1fb35c)
+    2.  [Matrix Tests](#orga07e4eb)
+        1.  [Matrix Options](#orgd8ea7b6)
+    3.  [Coordinated Tests](#org6694e69)
+        1.  [Coordinated Options](#org1a982e6)
+5.  [Test Body Bindings](#org8dba8c6)
+    1.  [All Test Types](#orgfb868e7)
+    2.  [Matrix Tests](#org311a4e1)
+    3.  [Coordinated Tests](#org338148b)
+6.  [Harness (Setup/Teardown)](#org7d3be46)
+7.  [CLI Reference](#org68e121d)
+8.  [Filtering](#orgb557360)
+9.  [Verbosity Levels](#org54602c7)
+10. [Memory Tracking](#orge3cc4dd)
+11. [Architecture](#orgcd88c9f)
+    1.  [Subprocess Isolation](#orgf6710d0)
+    2.  [Wire Protocol](#org8a380f4)
+    3.  [Directory Structure](#orgbe1d2dd)
+12. [BEJ Symlink Configuration](#org8db5ec8)
+13. [Examples](#orgf4e8100)
+14. [Design Principles](#org460b006)
+    1.  [No Global State](#orgb4644b1)
+    2.  [Macro Hygiene](#org2bc9f54)
+    3.  [Matrix Value Immutability](#org8a2b9fc)
+15. [Self-Testing](#org10db0b4)
+16. [Roadmap & Contributing](#org9acc235)
+    1.  [Areas Seeking Help](#org9a42618)
+        1.  [Core Framework](#org90daee6)
+        2.  [Tooling](#org828e7fc)
+    2.  [How to Contribute](#org2c3bce1)
+17. [Acknowledgments](#org6417c75)
+18. [License](#org583c876)
 
 
 
-<a id="orgb9f3eeb"></a>
+<a id="org0123d57"></a>
 
 # Overview
 
@@ -57,7 +57,7 @@ sophisticated testing patterns beyond simple unit tests:
 -   **Production Ready**: BEJ symlink config, JSON output, filtering
 
 
-<a id="org60c9197"></a>
+<a id="orgb223a29"></a>
 
 # Status
 
@@ -81,12 +81,12 @@ sophisticated testing patterns beyond simple unit tests:
 We recommend pinning to a specific commit if stability is critical.
 
 
-<a id="orgbd5bbf6"></a>
+<a id="org80863de"></a>
 
 # Quick Start
 
 
-<a id="orga61d9eb"></a>
+<a id="org79b6634"></a>
 
 ## Installation
 
@@ -94,7 +94,7 @@ janet-assay is designed to be included as a sub-project within your Janet
 project.
 
 
-<a id="org96900e3"></a>
+<a id="org258e898"></a>
 
 ## Basic Usage
 
@@ -127,12 +127,12 @@ Run tests:
     janet test/runner.janet --help  # show all options
 
 
-<a id="orgfd94804"></a>
+<a id="org9be9807"></a>
 
 # Test Types
 
 
-<a id="org805f373"></a>
+<a id="orga1fb35c"></a>
 
 ## Simple Tests
 
@@ -150,7 +150,7 @@ Basic tests with assertions:
       (assert false))
 
 
-<a id="org508a759"></a>
+<a id="orga07e4eb"></a>
 
 ## Matrix Tests
 
@@ -165,7 +165,7 @@ Generate combinations from all matrix values:
       (test-connection protocol ssl))
 
 
-<a id="org246b6ab"></a>
+<a id="orgd8ea7b6"></a>
 
 ### Matrix Options
 
@@ -216,7 +216,7 @@ Generate combinations from all matrix values:
       body...)
 
 
-<a id="org082a8ce"></a>
+<a id="org6694e69"></a>
 
 ## Coordinated Tests
 
@@ -234,7 +234,7 @@ Multiple participants with emit/await signaling:
         (connect-and-test)))
 
 
-<a id="orgbd51dbe"></a>
+<a id="org1a982e6"></a>
 
 ### Coordinated Options
 
@@ -280,7 +280,7 @@ Multiple participants with emit/await signaling:
         (run-client)))
 
 
-<a id="org15581ce"></a>
+<a id="org8dba8c6"></a>
 
 # Test Body Bindings
 
@@ -288,7 +288,7 @@ Inside test bodies, these local functions are automatically bound by macros
 (not exported from `assay` module):
 
 
-<a id="org3ec04eb"></a>
+<a id="orgfb868e7"></a>
 
 ## All Test Types
 
@@ -335,7 +335,7 @@ Inside test bodies, these local functions are automatically bound by macros
 </table>
 
 
-<a id="org4a062b1"></a>
+<a id="org311a4e1"></a>
 
 ## Matrix Tests
 
@@ -345,7 +345,7 @@ Matrix dimension keys become local bindings:
     # 'protocol' and 'size' are local vars in test body
 
 
-<a id="org6f21310"></a>
+<a id="org338148b"></a>
 
 ## Coordinated Tests
 
@@ -377,7 +377,7 @@ Matrix dimension keys become local bindings:
 </table>
 
 
-<a id="org1e34669"></a>
+<a id="org7d3be46"></a>
 
 # Harness (Setup/Teardown)
 
@@ -390,7 +390,7 @@ Matrix dimension keys become local bindings:
       (test-with server client))
 
 
-<a id="org00df31a"></a>
+<a id="org68e121d"></a>
 
 # CLI Reference
 
@@ -477,7 +477,7 @@ Matrix dimension keys become local bindings:
 </table>
 
 
-<a id="org861d54d"></a>
+<a id="orgb557360"></a>
 
 # Filtering
 
@@ -497,7 +497,7 @@ Unified filter syntax: `category/suite/test[matrix]<coordinated>`
     janet runner.janet -f '<server=2,client=4>'
 
 
-<a id="org145fd15"></a>
+<a id="org54602c7"></a>
 
 # Verbosity Levels
 
@@ -554,7 +554,7 @@ Unified filter syntax: `category/suite/test[matrix]<coordinated>`
 </table>
 
 
-<a id="orge94b1a6"></a>
+<a id="orge3cc4dd"></a>
 
 # Memory Tracking
 
@@ -567,12 +567,12 @@ BSD, macOS). Returns RSS, virtual memory, and platform-specific extras.
 > in parallel execution modes.
 
 
-<a id="orgbb6f976"></a>
+<a id="orgcd88c9f"></a>
 
 # Architecture
 
 
-<a id="org397d60e"></a>
+<a id="orgf6710d0"></a>
 
 ## Subprocess Isolation
 
@@ -584,7 +584,7 @@ Suites run in separate subprocesses providing:
 -   True parallelism
 
 
-<a id="org5318388"></a>
+<a id="org8a380f4"></a>
 
 ## Wire Protocol
 
@@ -599,7 +599,7 @@ The wire protocol uses length-prefixed JDN for reliable message framing.
 This design was inspired by the [spork](https://github.com/janet-lang/spork) project's approach to IPC.
 
 
-<a id="orge20677f"></a>
+<a id="orgbe1d2dd"></a>
 
 ## Directory Structure
 
@@ -614,7 +614,7 @@ This design was inspired by the [spork](https://github.com/janet-lang/spork) pro
     └── assay/
 
 
-<a id="org6ef6480"></a>
+<a id="org8db5ec8"></a>
 
 # BEJ Symlink Configuration
 
@@ -627,7 +627,7 @@ Create pre-configured runner aliases using Base64-encoded JDN in symlinks:
     ./fast
 
 
-<a id="org870f76c"></a>
+<a id="orgf4e8100"></a>
 
 # Examples
 
@@ -639,12 +639,12 @@ See `examples/` directory:
 -   `custom-runner.janet` - Runner configuration reference
 
 
-<a id="org3e99fd8"></a>
+<a id="org460b006"></a>
 
 # Design Principles
 
 
-<a id="orgc73e84a"></a>
+<a id="orgb4644b1"></a>
 
 ## No Global State
 
@@ -652,7 +652,7 @@ All state is passed explicitly via tables, closures, and config objects.
 Critical for subprocess and thread safety.
 
 
-<a id="org0446e9c"></a>
+<a id="org2bc9f54"></a>
 
 ## Macro Hygiene
 
@@ -660,7 +660,7 @@ User-visible names (`protocol`, `server`, `emit`) are bound directly.
 Internal variables use `gensym`.
 
 
-<a id="orga709a0f"></a>
+<a id="org8a2b9fc"></a>
 
 ## Matrix Value Immutability
 
@@ -668,7 +668,7 @@ Matrix values must be JDN-encodable. The framework verifies values are not
 mutated during test execution. Use harness for complex objects.
 
 
-<a id="org2bdd6d9"></a>
+<a id="org10db0b4"></a>
 
 # Self-Testing
 
@@ -676,19 +676,19 @@ mutated during test execution. Use harness for complex objects.
     janet test/runner.janet -v
 
 
-<a id="org9caf2e8"></a>
+<a id="org9acc235"></a>
 
 # Roadmap & Contributing
 
 We welcome contributions! janet-assay is evolving rapidly, and there are several high-impact features we are looking to implement.
 
 
-<a id="orgc6382c1"></a>
+<a id="org9a42618"></a>
 
 ## Areas Seeking Help
 
 
-<a id="org351e4bb"></a>
+<a id="org90daee6"></a>
 
 ### Core Framework
 
@@ -697,7 +697,7 @@ We welcome contributions! janet-assay is evolving rapidly, and there are several
 -   **Flaky Test Detection:** Automated logic to re-run parallel failures in serial mode to distinguish concurrency bugs from logic errors.
 
 
-<a id="org0a8b2e4"></a>
+<a id="org828e7fc"></a>
 
 ### Tooling
 
@@ -705,7 +705,7 @@ We welcome contributions! janet-assay is evolving rapidly, and there are several
 -   **Test Bisection:** Automated bisection to locate the specific test causing a suite hang or crash.
 
 
-<a id="orgf4d56cd"></a>
+<a id="org2c3bce1"></a>
 
 ## How to Contribute
 
@@ -715,7 +715,7 @@ We welcome contributions! janet-assay is evolving rapidly, and there are several
 4.  Submit a PR or patch for fossil.
 
 
-<a id="org19779b2"></a>
+<a id="org6417c75"></a>
 
 # Acknowledgments
 
@@ -727,7 +727,7 @@ We welcome contributions! janet-assay is evolving rapidly, and there are several
     know and I'll rectify it accordingly.
 
 
-<a id="org2633353"></a>
+<a id="org583c876"></a>
 
 # License
 
