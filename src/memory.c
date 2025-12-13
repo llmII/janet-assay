@@ -32,6 +32,9 @@
     #if defined(JANET_APPLE)
         #include <mach/mach.h>
         #include <mach/task.h>
+    #else
+        /* FreeBSD, OpenBSD, NetBSD - need sys/user.h for kinfo_proc */
+        #include <sys/user.h>
     #endif
 #endif
 
