@@ -17,137 +17,148 @@
  *   :maxrss - Maximum RSS from rusage
  */
 
+#include <errno.h>
 #include <janet.h>
 #include <string.h>
-#include <errno.h>
 
 #if defined(JANET_LINUX)
-    #include <unistd.h>
-    #include <stdio.h>
+#include <stdio.h>
+#include <unistd.h>
 #elif defined(JANET_BSD) || defined(JANET_APPLE)
-    #include <sys/types.h>
-    #include <sys/resource.h>
-    #include <sys/sysctl.h>
-    #include <unistd.h>
-    #if defined(JANET_APPLE)
-        #include <mach/mach.h>
-        #include <mach/task.h>
-    #else
-        /* FreeBSD, OpenBSD, NetBSD - need sys/user.h for kinfo_proc */
-        #include <sys/user.h>
-    #endif
+#include <sys/resource.h>
+#include <sys/sysctl.h>
+#include <sys/types.h>
+#include <unistd.h>
+#if defined(JANET_APPLE)
+#include <mach/mach.h>
+#include <mach/task.h>
+#elif !defined(__NetBSD__)
+/* FreeBSD, OpenBSD, DragonFlyBSD - need sys/user.h for kinfo_proc */
+#include <sys/user.h>
+#endif
+/* NetBSD: kinfo_proc is already declared in sys/sysctl.h */
 #endif
 
 /* Get memory info - returns table with standardized format */
 static Janet cfun_memory_info(int32_t argc, Janet *argv) {
-    (void)argv;
-    janet_fixarity(argc, 0);
+  (void)argv;
+  janet_fixarity(argc, 0);
 
-    JanetTable *result = janet_table(8);
+  JanetTable *result = janet_table(8);
 
 #if defined(JANET_LINUX)
-    /* Read from /proc/self/statm - most efficient method */
-    FILE *f = fopen("/proc/self/statm", "r");
-    if (f == NULL) {
-        janet_panicf("failed to open /proc/self/statm: %s", strerror(errno));
-    }
+  /* Read from /proc/self/statm - most efficient method */
+  FILE *f = fopen("/proc/self/statm", "r");
+  if (f == NULL) {
+    janet_panicf("failed to open /proc/self/statm: %s", strerror(errno));
+  }
 
-    unsigned long vsize_pages, rss_pages, shared_pages;
-    unsigned long text_pages, lib_pages, data_pages, dirty_pages;
-    int scanned = fscanf(f, "%lu %lu %lu %lu %lu %lu %lu",
-                         &vsize_pages, &rss_pages, &shared_pages,
-                         &text_pages, &lib_pages, &data_pages, &dirty_pages);
-    fclose(f);
+  unsigned long vsize_pages, rss_pages, shared_pages;
+  unsigned long text_pages, lib_pages, data_pages, dirty_pages;
+  int scanned =
+      fscanf(f, "%lu %lu %lu %lu %lu %lu %lu", &vsize_pages, &rss_pages,
+             &shared_pages, &text_pages, &lib_pages, &data_pages, &dirty_pages);
+  fclose(f);
 
-    if (scanned < 7) {
-        janet_panic("failed to parse /proc/self/statm");
-    }
+  if (scanned < 7) {
+    janet_panic("failed to parse /proc/self/statm");
+  }
 
-    long page_size = sysconf(_SC_PAGESIZE);
-    if (page_size < 0) page_size = 4096; /* fallback */
+  long page_size = sysconf(_SC_PAGESIZE);
+  if (page_size < 0)
+    page_size = 4096; /* fallback */
 
-    /* Standard fields */
-    janet_table_put(result, janet_ckeywordv("rss"),
-                    janet_wrap_number((double)(rss_pages * page_size)));
-    janet_table_put(result, janet_ckeywordv("vsize"),
-                    janet_wrap_number((double)(vsize_pages * page_size)));
+  /* Standard fields */
+  janet_table_put(result, janet_ckeywordv("rss"),
+                  janet_wrap_number((double)(rss_pages * page_size)));
+  janet_table_put(result, janet_ckeywordv("vsize"),
+                  janet_wrap_number((double)(vsize_pages * page_size)));
 
-    /* Linux extended fields */
-    janet_table_put(result, janet_ckeywordv("shared"),
-                    janet_wrap_number((double)(shared_pages * page_size)));
-    janet_table_put(result, janet_ckeywordv("text"),
-                    janet_wrap_number((double)(text_pages * page_size)));
-    janet_table_put(result, janet_ckeywordv("data"),
-                    janet_wrap_number((double)(data_pages * page_size)));
-    janet_table_put(result, janet_ckeywordv("page-size"),
-                    janet_wrap_number((double)page_size));
+  /* Linux extended fields */
+  janet_table_put(result, janet_ckeywordv("shared"),
+                  janet_wrap_number((double)(shared_pages * page_size)));
+  janet_table_put(result, janet_ckeywordv("text"),
+                  janet_wrap_number((double)(text_pages * page_size)));
+  janet_table_put(result, janet_ckeywordv("data"),
+                  janet_wrap_number((double)(data_pages * page_size)));
+  janet_table_put(result, janet_ckeywordv("page-size"),
+                  janet_wrap_number((double)page_size));
 
 #elif defined(JANET_APPLE)
-    /* macOS - use mach task_info */
-    struct task_basic_info info;
-    mach_msg_type_number_t count = TASK_BASIC_INFO_COUNT;
+  /* macOS - use mach task_info */
+  struct task_basic_info info;
+  mach_msg_type_number_t count = TASK_BASIC_INFO_COUNT;
 
-    kern_return_t kr = task_info(mach_task_self(), TASK_BASIC_INFO,
-                                 (task_info_t)&info, &count);
-    if (kr != KERN_SUCCESS) {
-        janet_panicf("task_info failed: %d", kr);
-    }
+  kern_return_t kr =
+      task_info(mach_task_self(), TASK_BASIC_INFO, (task_info_t)&info, &count);
+  if (kr != KERN_SUCCESS) {
+    janet_panicf("task_info failed: %d", kr);
+  }
 
-    /* Standard fields */
-    janet_table_put(result, janet_ckeywordv("rss"),
-                    janet_wrap_number((double)info.resident_size));
-    janet_table_put(result, janet_ckeywordv("vsize"),
-                    janet_wrap_number((double)info.virtual_size));
+  /* Standard fields */
+  janet_table_put(result, janet_ckeywordv("rss"),
+                  janet_wrap_number((double)info.resident_size));
+  janet_table_put(result, janet_ckeywordv("vsize"),
+                  janet_wrap_number((double)info.virtual_size));
 
-    /* Extended: get maxrss from rusage */
-    struct rusage ru;
-    if (getrusage(RUSAGE_SELF, &ru) == 0) {
-        /* On macOS, ru_maxrss is in bytes */
-        janet_table_put(result, janet_ckeywordv("maxrss"),
-                        janet_wrap_number((double)ru.ru_maxrss));
-    }
+  /* Extended: get maxrss from rusage */
+  struct rusage ru;
+  if (getrusage(RUSAGE_SELF, &ru) == 0) {
+    /* On macOS, ru_maxrss is in bytes */
+    janet_table_put(result, janet_ckeywordv("maxrss"),
+                    janet_wrap_number((double)ru.ru_maxrss));
+  }
 
 #elif defined(JANET_BSD)
-    /* BSD - use getrusage and sysctl for more info */
-    struct rusage ru;
-    if (getrusage(RUSAGE_SELF, &ru) != 0) {
-        janet_panicf("getrusage failed: %s", strerror(errno));
-    }
+  /* BSD - use getrusage and sysctl for more info */
+  struct rusage ru;
+  if (getrusage(RUSAGE_SELF, &ru) != 0) {
+    janet_panicf("getrusage failed: %s", strerror(errno));
+  }
 
-    /* On BSD, ru_maxrss is in kilobytes */
-    long maxrss_bytes = ru.ru_maxrss * 1024;
+  /* On BSD, ru_maxrss is in kilobytes */
+  long maxrss_bytes = ru.ru_maxrss * 1024;
 
-    /* Standard fields - maxrss is our best RSS approximation */
-    janet_table_put(result, janet_ckeywordv("rss"),
-                    janet_wrap_number((double)maxrss_bytes));
+  /* Standard fields - maxrss is our best RSS approximation */
+  janet_table_put(result, janet_ckeywordv("rss"),
+                  janet_wrap_number((double)maxrss_bytes));
 
-    /* Try to get vsize from sysctl on FreeBSD */
-    pid_t pid = getpid();
-    int mib[4] = { CTL_KERN, KERN_PROC, KERN_PROC_PID, pid };
-    struct kinfo_proc kp;
-    size_t len = sizeof(kp);
-
-    if (sysctl(mib, 4, &kp, &len, NULL, 0) == 0) {
-        janet_table_put(result, janet_ckeywordv("vsize"),
-                        janet_wrap_number((double)kp.ki_size));
-    } else {
-        /* Fallback - vsize not available */
-        janet_table_put(result, janet_ckeywordv("vsize"),
-                        janet_wrap_number(0.0));
-    }
-
-    /* Extended */
-    janet_table_put(result, janet_ckeywordv("maxrss"),
-                    janet_wrap_number((double)maxrss_bytes));
-
+#if defined(__NetBSD__)
+  /* NetBSD: kinfo_proc is kernel-only, use 0 for vsize */
+  janet_table_put(result, janet_ckeywordv("vsize"), janet_wrap_number(0.0));
 #else
-    /* Unsupported platform - return zeros */
-    janet_table_put(result, janet_ckeywordv("rss"), janet_wrap_number(0.0));
+  /* FreeBSD/OpenBSD/DragonFlyBSD: Try to get vsize from sysctl */
+  pid_t pid = getpid();
+  int mib[4] = {CTL_KERN, KERN_PROC, KERN_PROC_PID, pid};
+  struct kinfo_proc kp;
+  size_t len = sizeof(kp);
+
+  if (sysctl(mib, 4, &kp, &len, NULL, 0) == 0) {
+#if defined(__DragonFly__)
+    janet_table_put(result, janet_ckeywordv("vsize"),
+                    janet_wrap_number((double)kp.kp_vm_map_size));
+#else
+    janet_table_put(result, janet_ckeywordv("vsize"),
+                    janet_wrap_number((double)kp.ki_size));
+#endif
+  } else {
+    /* Fallback - vsize not available */
     janet_table_put(result, janet_ckeywordv("vsize"), janet_wrap_number(0.0));
-    janet_table_put(result, janet_ckeywordv("unsupported"), janet_wrap_true());
+  }
 #endif
 
-    return janet_wrap_table(result);
+  /* Extended */
+  janet_table_put(result, janet_ckeywordv("maxrss"),
+                  janet_wrap_number((double)maxrss_bytes));
+
+#else
+  /* Unsupported platform - return zeros */
+  janet_table_put(result, janet_ckeywordv("rss"), janet_wrap_number(0.0));
+  janet_table_put(result, janet_ckeywordv("vsize"), janet_wrap_number(0.0));
+  janet_table_put(result, janet_ckeywordv("unsupported"), janet_wrap_true());
+#endif
+
+  return janet_wrap_table(result);
 }
 
 /*
@@ -159,70 +170,64 @@ static Janet cfun_memory_info(int32_t argc, Janet *argv) {
 
 /* Sample memory - convenience function that returns rss only as a number */
 static Janet cfun_memory_sample(int32_t argc, Janet *argv) {
-    (void)argv;
-    janet_fixarity(argc, 0);
+  (void)argv;
+  janet_fixarity(argc, 0);
 
 #if defined(JANET_LINUX)
-    FILE *f = fopen("/proc/self/statm", "r");
-    if (f == NULL) {
-        return janet_wrap_number(0.0);
-    }
+  FILE *f = fopen("/proc/self/statm", "r");
+  if (f == NULL) {
+    return janet_wrap_number(0.0);
+  }
 
-    unsigned long vsize_pages, rss_pages;
-    int scanned = fscanf(f, "%lu %lu", &vsize_pages, &rss_pages);
-    fclose(f);
+  unsigned long vsize_pages, rss_pages;
+  int scanned = fscanf(f, "%lu %lu", &vsize_pages, &rss_pages);
+  fclose(f);
 
-    if (scanned < 2) {
-        return janet_wrap_number(0.0);
-    }
+  if (scanned < 2) {
+    return janet_wrap_number(0.0);
+  }
 
-    long page_size = sysconf(_SC_PAGESIZE);
-    if (page_size < 0) page_size = 4096;
+  long page_size = sysconf(_SC_PAGESIZE);
+  if (page_size < 0)
+    page_size = 4096;
 
-    return janet_wrap_number((double)(rss_pages * page_size));
+  return janet_wrap_number((double)(rss_pages * page_size));
 
 #elif defined(JANET_APPLE)
-    struct task_basic_info info;
-    mach_msg_type_number_t count = TASK_BASIC_INFO_COUNT;
+  struct task_basic_info info;
+  mach_msg_type_number_t count = TASK_BASIC_INFO_COUNT;
 
-    if (task_info(mach_task_self(), TASK_BASIC_INFO,
-                  (task_info_t)&info, &count) == KERN_SUCCESS) {
-        return janet_wrap_number((double)info.resident_size);
-    }
-    return janet_wrap_number(0.0);
+  if (task_info(mach_task_self(), TASK_BASIC_INFO, (task_info_t)&info,
+                &count) == KERN_SUCCESS) {
+    return janet_wrap_number((double)info.resident_size);
+  }
+  return janet_wrap_number(0.0);
 
 #elif defined(JANET_BSD)
-    struct rusage ru;
-    if (getrusage(RUSAGE_SELF, &ru) == 0) {
-        return janet_wrap_number((double)(ru.ru_maxrss * 1024));
-    }
-    return janet_wrap_number(0.0);
+  struct rusage ru;
+  if (getrusage(RUSAGE_SELF, &ru) == 0) {
+    return janet_wrap_number((double)(ru.ru_maxrss * 1024));
+  }
+  return janet_wrap_number(0.0);
 
 #else
-    return janet_wrap_number(0.0);
+  return janet_wrap_number(0.0);
 #endif
 }
 
 static const JanetReg cfuns[] = {
-    {
-        "info", cfun_memory_info,
-        "(memory/info)\n\n"
-        "Get detailed memory information for the current process.\n"
-        "Returns a table with standard fields:\n"
-        "  :rss - Resident Set Size in bytes\n"
-        "  :vsize - Virtual memory size in bytes\n"
-        "And platform-specific extended fields."
-    },
-    {
-        "sample", cfun_memory_sample,
-        "(memory/sample)\n\n"
-        "Quick sample of RSS memory usage.\n"
-        "Returns RSS in bytes as a number, or 0 if unavailable.\n"
-        "More efficient than (get (memory/info) :rss) for repeated sampling."
-    },
-    {NULL, NULL, NULL}
-};
+    {"info", cfun_memory_info,
+     "(memory/info)\n\n"
+     "Get detailed memory information for the current process.\n"
+     "Returns a table with standard fields:\n"
+     "  :rss - Resident Set Size in bytes\n"
+     "  :vsize - Virtual memory size in bytes\n"
+     "And platform-specific extended fields."},
+    {"sample", cfun_memory_sample,
+     "(memory/sample)\n\n"
+     "Quick sample of RSS memory usage.\n"
+     "Returns RSS in bytes as a number, or 0 if unavailable.\n"
+     "More efficient than (get (memory/info) :rss) for repeated sampling."},
+    {NULL, NULL, NULL}};
 
-JANET_MODULE_ENTRY(JanetTable *env) {
-    janet_cfuns(env, "memory", cfuns);
-}
+JANET_MODULE_ENTRY(JanetTable *env) { janet_cfuns(env, "memory", cfuns); }
