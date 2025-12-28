@@ -9,9 +9,13 @@
 (declare-source
   :source ["assay"])
 
+# Windows needs to link against psapi.lib for GetProcessMemoryInfo
+(def- is-windows (= (os/which) :windows))
+
 (declare-native
   :name "assay/memory"
-  :source ["src/memory.c"])
+  :source ["src/memory.c"]
+  :lflags (if is-windows ["psapi.lib"] []))
 
 # Format C code with astyle
 (phony "format-c" []
