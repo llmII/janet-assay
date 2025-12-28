@@ -373,7 +373,13 @@
   (def proc (os/spawn ["janet" worker-script] :p env-table))
 
   # Create IPC over pipes
-  (def controller-ipc (ipc/wrap (wire/connect :stream (proc :out) (proc :in))))
+  # On Windows, use :pipe wire (file-based I/O) to match subprocess stdin/stdout
+  # On Unix, use :stream wire (ev-compatible streams)
+  (def is-windows (= (os/which) :windows))
+  (def controller-ipc
+    (if is-windows
+      (ipc/wrap (wire/connect :pipe (proc :out) (proc :in)))
+      (ipc/wrap (wire/connect :stream (proc :out) (proc :in)))))
 
   # Wait for ready signal
   (def ready
@@ -458,12 +464,19 @@
   (default id (string (os/getpid)))
   (def state (make-worker-state id :subprocess))
 
-  # In a subprocess spawned with :p and pipe setup, stdin/stdout are files
-  # but the spawner uses streams. We need to open /dev/stdin and /dev/stdout
-  # as streams for ev-compatible I/O that matches the spawner's stream wire.
-  (def in-stream (os/open "/dev/stdin" :r))
-  (def out-stream (os/open "/dev/stdout" :w))
-  (def ipc (ipc/wrap (wire/connect :stream in-stream out-stream)))
+  # Platform-specific stdio access for IPC
+  # On Unix: use /dev/stdin and /dev/stdout as streams for ev-compatible I/O
+  # On Windows: use stdin/stdout core files with pipe wire (file-based I/O)
+  (def is-windows (= (os/which) :windows))
+  
+  (def ipc
+    (if is-windows
+      # Windows: use stdin/stdout directly with pipe wire (file-based)
+      (ipc/wrap (wire/connect :pipe stdin stdout))
+      # Unix: open /dev/stdin and /dev/stdout as streams for ev-compatible I/O
+      (let [in-stream (os/open "/dev/stdin" :r)
+            out-stream (os/open "/dev/stdout" :w)]
+        (ipc/wrap (wire/connect :stream in-stream out-stream)))))
 
   # Pre-load extensions if provided (before entering loop)
   (when extensions
@@ -482,3 +495,4 @@
 
   # Enter worker loop (don't send ready again - we just sent it)
   (worker-loop state ipc false))
+
